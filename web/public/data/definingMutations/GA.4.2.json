@@ -27,6 +27,23 @@
             {
               "gene": "S",
               "ref": "K",
+              "pos": 478,
+              "alt": "R"
+            }
+          ],
+          "nuc_mutations": [
+            {
+              "ref": "A",
+              "pos": 22995,
+              "alt": "G"
+            }
+          ]
+        },
+        {
+          "aa_mutations": [
+            {
+              "gene": "S",
+              "ref": "K",
               "pos": 558,
               "alt": "N"
             }
@@ -1061,14 +1078,14 @@
               "gene": "S",
               "ref": "T",
               "pos": 478,
-              "alt": "K"
+              "alt": "R"
             }
           ],
           "nuc_mutations": [
             {
               "ref": "C",
               "pos": 22995,
-              "alt": "A"
+              "alt": "G"
             }
           ]
         },
