@@ -128,14 +128,19 @@ jobs:
         env:
           CI: true
 
+      # One archive, because artifacts refuse file names with a colon, such as the pages of mutations.
+      - name: "[deploy] Pack the build for the deploy job"
+        if: ${{ steps.target.outputs.kind != 'none' }}
+        run: |
+          tar -cf web-build.tar -C web/.build/production/web .
+
       - name: "[deploy] Upload the build for the deploy job"
         if: ${{ steps.target.outputs.kind != 'none' }}
         uses: "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9" # v7.0.2
         with:
           name: "web-build"
-          path: "web/.build/production/web/"
+          path: "web-build.tar"
           if-no-files-found: "error"
-          include-hidden-files: true
           retention-days: 1
 
   # The deploy jobs install no packages, and only they may request a token for a deploy role.
