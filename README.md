@@ -76,8 +76,8 @@ Emma B. Hodcroft. 2021. "CoVariants: SARS-CoV-2 Mutations and Variants of Intere
     <img src="https://img.shields.io/website?url=https%3A%2F%2Fcovariants.org&logo=circle&logoColor=white&label=covariants.org" />
   </a>
 
-  <a target="_blank" href="https://nextstrain:nextstrain@master.covariants.org/">
-    <img src="https://img.shields.io/website?url=https%3A%2F%2Fnextstrain%3Anextstrain%40master.covariants.org&logo=circle&logoColor=white&label=master.covariants.org" />
+  <a target="_blank" href="https://branch-master.previews.covariants.org/">
+    <img src="https://img.shields.io/website?url=https%3A%2F%2Fbranch-master.previews.covariants.org&logo=circle&logoColor=white&label=branch-master.previews.covariants.org" />
   </a>
 
 </p>
