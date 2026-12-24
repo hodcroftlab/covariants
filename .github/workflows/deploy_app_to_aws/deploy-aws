@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+#
+# Usage: $0 [--changed-only] <build directory>
+#
+# Deploy the exported web app into its folder of an S3 bucket: hashed files below _next/static/ are cached for a year
+# and never overwritten, every other file is revalidated by browsers and kept by CloudFront until the cache clear that
+# follows the upload. Pages are stored without .html. Then the script checks the answers of CloudFront and deletes the
+# files that the build no longer has, except the hashed files that open tabs still load and the data folders.
+#
+# Options:
+#   --changed-only  upload only the files whose bytes differ from the stored ones, for a folder that only this
+#                   script writes, so that every stored file already has its header
+#
+# Environment:
+#   AWS_S3_BUCKET                     bucket of the site
+#   AWS_S3_FOLDER                     folder of the site in the bucket
+#   AWS_CLOUDFRONT_DISTRIBUTION_ID    distribution that serves the folder
+#   AWS_CLOUDFRONT_INVALIDATION_PATH  paths of the site in the distribution, such as /*
+#   SITE_URL                          address of the site, such as https://covariants.org
+#
+set -euo pipefail
+trap "exit 130" INT
+
+readonly VERSIONED_PREFIX="_next/static/"
+readonly CACHE_VERSIONED="public, max-age=31536000, immutable"
+readonly CACHE_STABLE="public, max-age=0, must-revalidate, s-maxage=31536000"
+# Keys that the deletion keeps: hashed files and the data folders.
+readonly KEEP_PATTERN='^(_next/static/|acknowledgements/|proteins/)'
+# Time given to unchanged files, older than every stored file.
+readonly UNCHANGED_TIME="@946684800"
+
+# Write the stored keys of the folder with their ETags and the built files with their keys and MD5s.
+list_files() {
+  local build="$1" tmp="$2"
+
+  aws s3api list-objects-v2 --bucket "${AWS_S3_BUCKET}" --prefix "${AWS_S3_FOLDER}/" \
+    --query "Contents[].[Key, ETag]" --output json >"${tmp}/stored.json"
+  jq -r --arg prefix "${AWS_S3_FOLDER}/" '(. // [])[] | [(.[0] | ltrimstr($prefix)), (.[1] | gsub("\""; ""))] | @tsv' \
+    "${tmp}/stored.json" >"${tmp}/stored.tsv"
+
+  pushd "${build}" >/dev/null
+  find . -type f -exec md5sum -- {} + |
+    sed -E 's|^([0-9a-f]{32})  [.]/(.*)$|\2\t\1|' |
+    awk -F "\t" -v OFS="\t" '{ key = $1; sub(/[.]html$/, "", key); print key, $2, $1 }' >"${tmp}/built.tsv"
+  popd >/dev/null
+}
+
+# Built files whose key is stored with another ETag, as file, stored ETag, and MD5.
+differing_files() {
+  local tmp="$1"
+  awk -F "\t" -v OFS="\t" 'NR == FNR { stored[$1] = $2; next } ($1 in stored) && stored[$1] != $2 { print $3, stored[$1], $2 }' \
+    "${tmp}/stored.tsv" "${tmp}/built.tsv"
+}
+
+check_versioned() {
+  local tmp="$1"
+
+  differing_files "${tmp}" >"${tmp}/differing.tsv"
+
+  # The ETag of a multipart upload or copy is no MD5, so such a key is compared by its bytes.
+  local file etag md5 stored conflicts=""
+  while IFS=$'\t' read -r file etag md5; do
+    [[ "${file}" == "${VERSIONED_PREFIX}"* ]] || continue
+    stored="${etag}"
+    if [[ ! "${etag}" =~ ^[0-9a-f]{32}$ ]]; then
+      stored="$(aws s3 cp "${DESTINATION}${file}" - --only-show-errors | md5sum | cut -d " " -f 1)"
+    fi
+    if [[ "${stored}" != "${md5}" ]]; then
+      conflicts+="${file}"$'\n'
+    fi
+  done <"${tmp}/differing.tsv"
+
+  if [[ -n "${conflicts}" ]]; then
+    printf "These files of %s exist in the bucket with other bytes and would stay stale:\n%s\n" \
+      "${VERSIONED_PREFIX}" "${conflicts}" >&2
+    return 1
+  fi
+}
+
+# Give each built file the time that decides its upload, because aws s3 sync uploads a file of the stored size only
+# when the file is newer: now for every file, then an old time for a file stored with the same bytes.
+mark_uploads() {
+  local build="$1" tmp="$2" changed_only="$3"
+  find "${build}" -type f -exec touch --no-create -- {} +
+  "${changed_only}" || return 0
+
+  awk -F "\t" 'NR == FNR { stored[$1] = $2; next } stored[$1] == $2 { printf "%s%c", $3, 0 }' \
+    "${tmp}/stored.tsv" "${tmp}/built.tsv" >"${tmp}/unchanged"
+  pushd "${build}" >/dev/null
+  xargs -0 --no-run-if-empty touch --no-create --date="${UNCHANGED_TIME}" -- <"${tmp}/unchanged"
+  popd >/dev/null
+  printf "%d of %d built files are stored with the same bytes\n" \
+    "$(tr -cd "\0" <"${tmp}/unchanged" | wc -c)" "$(wc -l <"${tmp}/built.tsv")"
+}
+
+upload_page() {
+  local page="$1"
+  aws s3 cp "${BUILD_DIR}/${page}" "${DESTINATION}${page%.html}" \
+    --content-type "text/html" --cache-control "${CACHE_STABLE}" --only-show-errors
+}
+
+upload() {
+  local build="$1"
+
+  aws s3 sync "${build}/${VERSIONED_PREFIX}" "${DESTINATION}${VERSIONED_PREFIX}" \
+    --no-overwrite --cache-control "${CACHE_VERSIONED}" --only-show-errors
+
+  aws s3 sync "${build}/" "${DESTINATION}" \
+    --exclude "${VERSIONED_PREFIX}*" --exclude "*.html" --cache-control "${CACHE_STABLE}" --only-show-errors
+
+  # Pages last, because they load the files above; a dated-back page is stored already.
+  export -f upload_page
+  export BUILD_DIR="${build}" DESTINATION CACHE_STABLE
+  # shellcheck disable=SC2016 # $1 expands in the child shell
+  find "${build}" -type f -name "*.html" -newermt "${UNCHANGED_TIME}" -printf "%P\0" |
+    xargs -0 --no-run-if-empty -P 8 -I {} bash -c 'upload_page "$1" || exit 255' _ {}
+}
+
+clear_cache() {
+  local id
+  id="$(aws cloudfront create-invalidation --distribution-id "${AWS_CLOUDFRONT_DISTRIBUTION_ID}" \
+    --paths "${AWS_CLOUDFRONT_INVALIDATION_PATH}" --query "Invalidation.Id" --output text)"
+  aws cloudfront wait invalidation-completed --distribution-id "${AWS_CLOUDFRONT_DISTRIBUTION_ID}" --id "${id}"
+}
+
+# Compare the answer of CloudFront for a path with its built file: status, the class header without s-maxage, which
+# the edge removes, and the ETag, which a revalidation then confirms with 304.
+check_answer() {
+  local path="$1" file="$2" cache="$3"
+  local url="${SITE_URL}${path}"
+  local etag answer status cache_control etag_seen revalidation
+  etag="\"$(md5sum <"${file}" | cut -d " " -f 1)\""
+  cache="${cache%, s-maxage=*}"
+
+  answer="$(curl --silent --show-error --output /dev/null \
+    --write-out "%{http_code}\t%header{cache-control}\t%header{etag}" "${url}")"
+  IFS=$'\t' read -r status cache_control etag_seen <<<"${answer}"
+  if [[ "${status}" != "200" || "${cache_control}" != "${cache}" || "${etag_seen}" != "${etag}" ]]; then
+    printf "%s answers %s, Cache-Control '%s', ETag %s; expected 200, '%s', %s\n" \
+      "${url}" "${status}" "${cache_control}" "${etag_seen}" "${cache}" "${etag}" >&2
+    return 1
+  fi
+
+  revalidation="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+    --header "If-None-Match: ${etag}" "${url}")"
+  if [[ "${revalidation}" != "304" ]]; then
+    printf "%s answers %s to a revalidation with ETag %s; expected 304\n" "${url}" "${revalidation}" "${etag}" >&2
+    return 1
+  fi
+}
+
+check_answers() {
+  local build="$1"
+  local versioned
+  versioned="$(find "${build}/${VERSIONED_PREFIX}" -type f -printf "%P\n" | sort | sed -n "1p")"
+
+  check_answer "/" "${build}/index.html" "${CACHE_STABLE}"
+  check_answer "/${VERSIONED_PREFIX}${versioned}" "${build}/${VERSIONED_PREFIX}${versioned}" "${CACHE_VERSIONED}"
+}
+
+# Delete the keys stored before the upload that the build does not have; the upload adds only built keys.
+delete_stale() {
+  local tmp="$1"
+
+  awk -F "\t" -v keep="${KEEP_PATTERN}" 'NR == FNR { built[$1] = 1; next } !($1 in built) && $1 !~ keep { print $1 }' \
+    "${tmp}/built.tsv" "${tmp}/stored.tsv" >"${tmp}/stale.txt"
+
+  printf "Deleting %d files that the build no longer has\n" "$(wc -l <"${tmp}/stale.txt")"
+  cat "${tmp}/stale.txt"
+
+  split --lines=1000 "${tmp}/stale.txt" "${tmp}/stale-batch-"
+  local batch errors
+  for batch in "${tmp}"/stale-batch-*; do
+    [[ -e "${batch}" ]] || continue
+    jq -R --arg prefix "${AWS_S3_FOLDER}/" '{Key: ($prefix + .)}' "${batch}" |
+      jq -s '{Objects: ., Quiet: true}' >"${batch}.json"
+    errors="$(aws s3api delete-objects --bucket "${AWS_S3_BUCKET}" --delete "file://${batch}.json" \
+      --query "Errors" --output json)"
+    if [[ "${errors}" != "null" && "${errors}" != "[]" ]]; then
+      printf "Deleting stale files failed: %s\n" "${errors}" >&2
+      return 1
+    fi
+  done
+}
+
+main() {
+  show_help() {
+    sed -n '2,${/^#/!q; s/^# \?//p}' "${BASH_SOURCE[0]}" | sed "s|\$0|${0##*/}|g"
+  }
+
+  local changed_only=false
+  while (($# > 0)); do
+    case "${1}" in
+    -h | --help)
+      show_help
+      exit 0
+      ;;
+    --changed-only)
+      changed_only=true
+      shift
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      printf "Unknown option: %s\n" "${1}" >&2
+      exit 1
+      ;;
+    *) break ;;
+    esac
+  done
+  if (($# != 1)); then
+    show_help >&2
+    exit 1
+  fi
+
+  : "${AWS_S3_BUCKET:?is required}" "${AWS_S3_FOLDER:?is required}" "${SITE_URL:?is required}"
+  : "${AWS_CLOUDFRONT_DISTRIBUTION_ID:?is required}" "${AWS_CLOUDFRONT_INVALIDATION_PATH:?is required}"
+
+  local build
+  build="$(realpath "$1")"
+  if [[ ! -f "${build}/index.html" || ! -d "${build}/${VERSIONED_PREFIX}" ]]; then
+    printf "%s holds no exported app: index.html or %s is missing\n" "${build}" "${VERSIONED_PREFIX}" >&2
+    exit 1
+  fi
+
+  local tmp
+  tmp="$(mktemp -d)"
+  # shellcheck disable=SC2064 # expand now: tmp is local to main
+  trap "rm -rf -- '${tmp}'" EXIT
+
+  # Single-part uploads, so that each ETag is the MD5 that the comparisons use.
+  printf "[default]\ns3 =\n  multipart_threshold = 5GB\n" >"${tmp}/aws-config"
+  export AWS_CONFIG_FILE="${tmp}/aws-config"
+  DESTINATION="s3://${AWS_S3_BUCKET}/${AWS_S3_FOLDER}/"
+
+  list_files "${build}" "${tmp}"
+  check_versioned "${tmp}"
+  mark_uploads "${build}" "${tmp}" "${changed_only}"
+  upload "${build}"
+  clear_cache
+  check_answers "${build}"
+  delete_stale "${tmp}"
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
+fi
