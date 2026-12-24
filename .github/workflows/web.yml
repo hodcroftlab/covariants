@@ -3,7 +3,10 @@ name: web
 
 on:
   push:
-    branches: [ "master", "release" ]
+    branches: [ "**" ]
+
+  pull_request:
+    types: [ opened, synchronize, reopened ]
 
   repository_dispatch:
     types: web
@@ -11,10 +14,6 @@ on:
   workflow_dispatch:
 
   workflow_call:
-
-concurrency:
-  group: web-${{ github.workflow }}-${{ github.ref_type }}-${{ github.event.pull_request.number || github.ref || github.run_id }}
-  cancel-in-progress: true
 
 defaults:
   run:
@@ -26,14 +25,64 @@ env:
   PROD_ENABLE_TYPE_CHECKS: 0
   VERBOSE: 1
 
+permissions: {}
+
 jobs:
   build-web:
     name: "build-web"
     runs-on: ubuntu-22.04
-    environment:
-      name: ${{ github.ref }}
+    concurrency:
+      group: web-build-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: "read"
+    outputs:
+      kind: "${{ steps.target.outputs.kind }}"
+      site: "${{ steps.target.outputs.site }}"
+      head_ref: "${{ steps.target.outputs.head_ref }}"
+      head_sha: "${{ steps.target.outputs.head_sha }}"
 
     steps:
+      # release deploys covariants.org, every other branch and each pull request of this repository its preview site;
+      # pull requests from forks and by Dependabot get no secrets, so they only build.
+      - name: "[init] Choose the deploy target"
+        id: "target"
+        env:
+          EVENT: "${{ github.event_name }}"
+          REF: "${{ github.ref }}"
+          REF_TYPE: "${{ github.ref_type }}"
+          REF_NAME: "${{ github.ref_name }}"
+          SHA: "${{ github.sha }}"
+          ACTOR: "${{ github.actor }}"
+          REPOSITORY: "${{ github.repository }}"
+          PR_NUMBER: "${{ github.event.pull_request.number }}"
+          PR_REPOSITORY: "${{ github.event.pull_request.head.repo.full_name }}"
+          PR_SHA: "${{ github.event.pull_request.head.sha }}"
+          PR_BRANCH: "${{ github.head_ref }}"
+        run: |
+          kind="preview"
+          if [[ "${EVENT}" == "pull_request" ]]; then
+            [[ "${PR_REPOSITORY}" == "${REPOSITORY}" ]] || kind="none"
+            site="pr-${PR_NUMBER}" head_ref="refs/pull/${PR_NUMBER}/head" head_sha="${PR_SHA}" branch="${PR_BRANCH}"
+          else
+            [[ "${REF_TYPE}" == "branch" ]] || kind="none"
+            [[ "${REF}" != "refs/heads/release" ]] || kind="production"
+            slug="$(tr '[:upper:]' '[:lower:]' <<<"${REF_NAME}" | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-56 | sed -E 's/-+$//')"
+            site="branch-${slug}" head_ref="${REF}" head_sha="${SHA}" branch="${REF_NAME}"
+          fi
+          [[ "${ACTOR}" != "dependabot[bot]" ]] || kind="none"
+          case "${branch}" in
+            release | master) environment="${branch}" ;;
+            *) environment="staging" ;;
+          esac
+          {
+            echo "kind=${kind}"
+            echo "site=${site}"
+            echo "head_ref=${head_ref}"
+            echo "head_sha=${head_sha}"
+            echo "environment=${environment}"
+          } >>"${GITHUB_OUTPUT}"
+
       - name: "[init] Check disk space"
         run: |
           echo ""
@@ -70,7 +119,7 @@ jobs:
       - name: "[build] Build app"
         uses: ./.github/workflows/build_app
         with:
-          deploy_environment: ${{ endsWith(github.ref, '/master') && 'master' || 'release' }}
+          deploy_environment: "${{ steps.target.outputs.environment }}"
 
       - name: "[test] Run end to end tests"
         run: |
@@ -79,38 +128,91 @@ jobs:
         env:
           CI: true
 
-      - name: "[deploy] Install dependencies"
+      # One archive, because artifacts refuse file names with a colon, such as the pages of mutations.
+      - name: "[deploy] Pack the build for the deploy job"
+        if: ${{ steps.target.outputs.kind != 'none' }}
         run: |
-          pushd /tmp >/dev/null
-            curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-            unzip -oqq awscliv2.zip
-            sudo ./aws/install --update
-          popd >/dev/null
-          aws --version
+          tar -cf web-build.tar -C web/.build/production/web .
+
+      - name: "[deploy] Upload the build for the deploy job"
+        if: ${{ steps.target.outputs.kind != 'none' }}
+        uses: "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9" # v7.0.2
+        with:
+          name: "web-build"
+          path: "web-build.tar"
+          if-no-files-found: "error"
+          retention-days: 1
+
+  # The deploy jobs install no packages, and only they may request a token for a deploy role.
+  deploy-release:
+    name: "deploy-release"
+    needs: [ "build-web" ]
+    if: ${{ needs.build-web.outputs.kind == 'production' }}
+    runs-on: "ubuntu-24.04"
+    environment:
+      name: "refs/heads/release"
+    concurrency:
+      group: "web-deploy-${{ needs.build-web.outputs.kind }}"
+      cancel-in-progress: false
+    permissions:
+      contents: "read"
+      id-token: "write"
+
+    steps:
+      - name: "[deploy] Checkout the deploy action"
+        uses: "actions/checkout@11d5960a326750d5838078e36cf38b85af677262" # v4.4.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: ".github/workflows/deploy_app_to_aws"
+          sparse-checkout-cone-mode: false
 
       - name: "[deploy] Deploy app to aws"
-        uses: ./.github/workflows/deploy_app_to_aws
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
-          AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+        uses: "./.github/workflows/deploy_app_to_aws"
+        with:
+          head-ref: "${{ needs.build-web.outputs.head_ref }}"
+          head-sha: "${{ needs.build-web.outputs.head_sha }}"
+          role-arn: "${{ secrets.COVARIANTS_SITE_AWS_ROLE_ARN }}"
+          region: "${{ secrets.COVARIANTS_SITE_AWS_REGION }}"
+          bucket: "${{ secrets.COVARIANTS_SITE_AWS_S3_BUCKET }}"
+          distribution-id: "${{ secrets.COVARIANTS_SITE_AWS_CLOUDFRONT_DISTRIBUTION_ID }}"
+          folder: "covariants.org"
+          invalidation-path: "/*"
+          site-url: "${{ secrets.COVARIANTS_SITE_URL }}"
+          changed-only: "false"
 
-      - name: "[deploy] Sync acknowledgements (large static files)"
-        uses: ./.github/workflows/sync_acknowledgements
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
-          AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+  # Previews upload only the files that changed since the last deploy of their site.
+  deploy-preview:
+    name: "deploy-preview"
+    needs: [ "build-web" ]
+    if: ${{ needs.build-web.outputs.kind == 'preview' }}
+    runs-on: "ubuntu-24.04"
+    concurrency:
+      group: "web-deploy-${{ needs.build-web.outputs.site }}"
+      cancel-in-progress: false
+    permissions:
+      contents: "read"
+      id-token: "write"
 
-      - name: "[deploy] Sync proteins (large static files)"
-        uses: ./.github/workflows/sync_proteins
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
-          AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+    steps:
+      - name: "[deploy] Checkout the deploy action"
+        uses: "actions/checkout@11d5960a326750d5838078e36cf38b85af677262" # v4.4.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: ".github/workflows/deploy_app_to_aws"
+          sparse-checkout-cone-mode: false
+
+      - name: "[deploy] Deploy app to aws"
+        uses: "./.github/workflows/deploy_app_to_aws"
+        with:
+          head-ref: "${{ needs.build-web.outputs.head_ref }}"
+          head-sha: "${{ needs.build-web.outputs.head_sha }}"
+          role-arn: "${{ secrets.COVARIANTS_PREVIEWS_AWS_ROLE_ARN }}"
+          region: "${{ secrets.COVARIANTS_PREVIEWS_AWS_REGION }}"
+          bucket: "${{ secrets.COVARIANTS_PREVIEWS_AWS_S3_BUCKET }}"
+          distribution-id: "${{ secrets.COVARIANTS_PREVIEWS_AWS_CLOUDFRONT_DISTRIBUTION_ID }}"
+          folder: "previews.covariants.org/${{ needs.build-web.outputs.site }}"
+          invalidation-path: "/${{ needs.build-web.outputs.site }}/*"
+          site-url: "https://${{ needs.build-web.outputs.site }}.${{ secrets.COVARIANTS_PREVIEWS_DOMAIN }}"
+          changed-only: "true"
