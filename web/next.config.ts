@@ -168,7 +168,19 @@ const transpilationListProd = uniq([
 
 const withTranspileModules = getWithTranspileModules(PRODUCTION ? transpilationListProd : transpilationListDev)
 
-const withRobotsTxt = getWithRobotsTxt(`User-agent: *\nDisallow:${BRANCH_NAME === 'release' ? '' : ' *'}\n`)
+// The release build deploys covariants.org, whose crawlers skip the large data files and animations; every other
+// build deploys a preview, which crawlers skip entirely.
+const ROBOTS_TXT_PRODUCTION = `User-agent: *
+Disallow: /data/
+Disallow: /acknowledgements/
+Disallow: /proteins/gif/
+Crawl-delay: 10
+`
+const ROBOTS_TXT_PREVIEW = `User-agent: *
+Disallow: /
+`
+
+const withRobotsTxt = getWithRobotsTxt(DEPLOY_ENVIRONMENT === 'release' ? ROBOTS_TXT_PRODUCTION : ROBOTS_TXT_PREVIEW)
 
 const config = withPlugins(
   [
