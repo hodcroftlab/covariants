@@ -4,8 +4,10 @@
 #
 # Deploy the exported web app into its folder of an S3 bucket: hashed files below _next/static/ are cached for a year
 # and never overwritten, every other file is revalidated by browsers and kept by CloudFront until the cache clear that
-# follows the upload. Pages are stored without .html. Then the script checks the answers of CloudFront and deletes the
-# files that the build no longer has, except the hashed files that open tabs still load and the data folders.
+# follows the upload. Pages are stored without .html. Each file that CloudFront serves uncompressed because of its size
+# gets a Brotli copy <key>.br and a gzip copy <key>.gz, which an edge rule serves to the browsers that accept their
+# encoding. Then the script checks the answers of CloudFront and deletes the files that the build no longer has, except
+# the hashed files that open tabs still load and the data folders.
 #
 # Options:
 #   --changed-only  upload only the files whose bytes differ from the stored ones, for a folder that only this
@@ -28,6 +30,55 @@ readonly CACHE_STABLE="public, max-age=0, must-revalidate, s-maxage=31536000"
 readonly KEEP_PATTERN='^(_next/static/|acknowledgements/|proteins/)'
 # Time given to unchanged files, older than every stored file.
 readonly UNCHANGED_TIME="@946684800"
+# Largest file that CloudFront compresses; larger files of the compressible types get compressed copies.
+readonly COMPRESS_MAX_SIZE=10000000
+# Content types that CloudFront compresses, by file extension. A file with copies and its copies are stored with it.
+declare -rA COMPRESSIBLE_TYPES=(
+  [css]="text/css"
+  [csv]="text/csv"
+  [eot]="application/vnd.ms-fontobject"
+  [html]="text/html"
+  [js]="text/javascript"
+  [json]="application/json"
+  [mjs]="text/javascript"
+  [otf]="font/otf"
+  [svg]="image/svg+xml"
+  [tsv]="text/tab-separated-values"
+  [ttf]="font/ttf"
+  [txt]="text/plain"
+  [wasm]="application/wasm"
+  [xml]="application/xml"
+)
+
+# Write a Brotli and a gzip copy of each built file that CloudFront serves uncompressed because of its size, and list
+# each such file with its key and content type. Both copies depend only on the bytes of the file, so that an unchanged
+# copy keeps its ETag.
+write_copies() {
+  local build="$1" tmp="$2"
+  local file name extension key copy
+
+  find "${build}" -type f -size +"${COMPRESS_MAX_SIZE}"c -printf "%P\n" | sort >"${tmp}/large.txt"
+  : >"${tmp}/compressed.tsv"
+  while IFS= read -r file; do
+    name="${file##*/}"
+    extension="${name##*.}"
+    extension="${extension,,}"
+    [[ "${name}" == *.* && -n "${extension}" && -v "COMPRESSIBLE_TYPES[${extension}]" ]] || continue
+
+    key="${file%.html}"
+    for copy in "${key}.br" "${key}.gz"; do
+      if [[ -e "${build}/${copy}" ]]; then
+        printf "The build has %s, which is the key of a compressed copy of %s\n" "${copy}" "${file}" >&2
+        return 1
+      fi
+    done
+    brotli --quality=11 --lgwin=24 --output="${build}/${key}.br" -- "${build}/${file}"
+    gzip -9 --no-name --stdout -- "${build}/${file}" >"${build}/${key}.gz"
+    printf "%s\t%s\t%s\n" "${file}" "${key}" "${COMPRESSIBLE_TYPES[${extension}]}" >>"${tmp}/compressed.tsv"
+    printf "Compressed %s: %d bytes, Brotli %d bytes, gzip %d bytes\n" "${file}" "$(stat -c %s -- "${build}/${file}")" \
+      "$(stat -c %s -- "${build}/${key}.br")" "$(stat -c %s -- "${build}/${key}.gz")"
+  done <"${tmp}/large.txt"
+}
 
 # Write the stored keys of the folder with their ETags and the built files with their keys and MD5s.
 list_files() {
@@ -99,14 +150,67 @@ upload_page() {
     --content-type "text/html" --cache-control "${CACHE_STABLE}" --only-show-errors
 }
 
-upload() {
-  local build="$1"
+# Upload a built file that mark_uploads left newer than the time of unchanged files.
+upload_changed() {
+  local build="$1" file="$2" key="$3"
+  shift 3
+  [[ -n "$(find "${build}/${file}" -newermt "${UNCHANGED_TIME}")" ]] || return 0
+  aws s3 cp "${build}/${file}" "${DESTINATION}${key}" "$@" --only-show-errors
+}
 
-  aws s3 sync "${build}/${VERSIONED_PREFIX}" "${DESTINATION}${VERSIONED_PREFIX}" \
+# Upload each file that has copies with the content type of its copies, and each copy with its encoding; pages are
+# left to upload_page.
+upload_compressed() {
+  local build="$1" tmp="$2"
+  local file key type cache
+
+  while IFS=$'\t' read -r -u 3 file key type; do
+    cache="${CACHE_STABLE}"
+    [[ "${key}" != "${VERSIONED_PREFIX}"* ]] || cache="${CACHE_VERSIONED}"
+    if [[ "${file}" != *.html ]]; then
+      upload_changed "${build}" "${file}" "${key}" --content-type "${type}" --cache-control "${cache}"
+    fi
+    upload_changed "${build}" "${key}.br" "${key}.br" \
+      --content-type "${type}" --content-encoding "br" --cache-control "${cache}"
+    upload_changed "${build}" "${key}.gz" "${key}.gz" \
+      --content-type "${type}" --content-encoding "gzip" --cache-control "${cache}"
+  done 3<"${tmp}/compressed.tsv"
+}
+
+# Filter options of aws s3 sync for a folder of the build that leave out the files with copies and the copies, as
+# NUL-separated arguments; the patterns match each key literally.
+compressed_excludes() {
+  local tmp="$1" folder="$2"
+  local file key path pattern
+
+  while IFS=$'\t' read -r file key _; do
+    for path in "${file}" "${key}.br" "${key}.gz"; do
+      [[ "${path}" == "${folder}"* ]] || continue
+      pattern="${path#"${folder}"}"
+      pattern="${pattern//\[/[[]}"
+      pattern="${pattern//\*/[*]}"
+      pattern="${pattern//\?/[?]}"
+      printf -- "--exclude\0%s\0" "${pattern}"
+    done
+  done <"${tmp}/compressed.tsv"
+}
+
+upload() {
+  local build="$1" tmp="$2"
+  local versioned_excludes general_excludes
+
+  compressed_excludes "${tmp}" "${VERSIONED_PREFIX}" >"${tmp}/versioned-excludes"
+  compressed_excludes "${tmp}" "" >"${tmp}/general-excludes"
+  mapfile -d "" -t versioned_excludes <"${tmp}/versioned-excludes"
+  mapfile -d "" -t general_excludes <"${tmp}/general-excludes"
+
+  aws s3 sync "${build}/${VERSIONED_PREFIX}" "${DESTINATION}${VERSIONED_PREFIX}" "${versioned_excludes[@]}" \
     --no-overwrite --cache-control "${CACHE_VERSIONED}" --only-show-errors
 
-  aws s3 sync "${build}/" "${DESTINATION}" \
+  aws s3 sync "${build}/" "${DESTINATION}" "${general_excludes[@]}" \
     --exclude "${VERSIONED_PREFIX}*" --exclude "*.html" --cache-control "${CACHE_STABLE}" --only-show-errors
+
+  upload_compressed "${build}" "${tmp}"
 
   # Pages last, because they load the files above; a dated-back page is stored already.
   export -f upload_page
@@ -235,10 +339,11 @@ main() {
   export AWS_CONFIG_FILE="${tmp}/aws-config"
   DESTINATION="s3://${AWS_S3_BUCKET}/${AWS_S3_FOLDER}/"
 
+  write_copies "${build}" "${tmp}"
   list_files "${build}" "${tmp}"
   check_versioned "${tmp}"
   mark_uploads "${build}" "${tmp}" "${changed_only}"
-  upload "${build}"
+  upload "${build}" "${tmp}"
   clear_cache
   check_answers "${build}"
   delete_stale "${tmp}"
