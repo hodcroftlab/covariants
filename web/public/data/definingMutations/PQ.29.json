@@ -55,23 +55,6 @@
               "alt": "A"
             }
           ]
-        },
-        {
-          "aa_mutations": [
-            {
-              "gene": "S",
-              "ref": "H",
-              "pos": 445,
-              "alt": "P"
-            }
-          ],
-          "nuc_mutations": [
-            {
-              "ref": "A",
-              "pos": 22896,
-              "alt": "C"
-            }
-          ]
         }
       ],
       "silent": [
@@ -1549,7 +1532,7 @@
               "gene": "S",
               "ref": "V",
               "pos": 445,
-              "alt": "P"
+              "alt": "H"
             }
           ],
           "nuc_mutations": [
@@ -1561,7 +1544,7 @@
             {
               "ref": "T",
               "pos": 22896,
-              "alt": "C"
+              "alt": "A"
             }
           ]
         },

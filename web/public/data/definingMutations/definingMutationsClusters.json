@@ -26217,8 +26217,36 @@
       "nextstrain_clade": "26D",
       "pango_lineage_unaliased": "B.1.1.529.2.86.1.1.16.1.7.9.1.1.1.1.5.4.1",
       "pango_parent": "RF.5.4",
-      "pango_children": [],
+      "pango_children": [
+        "TS.1"
+      ],
       "designation_date": "2026-08-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TS.1",
+      "nextstrain_clade": "26D",
+      "pango_lineage_unaliased": "B.1.1.529.2.86.1.1.16.1.7.9.1.1.1.1.5.4.1.1",
+      "pango_parent": "RF.5.4.1",
+      "pango_children": [
+        "TS.1.1"
+      ],
+      "designation_date": "2026-12-18",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TS.1.1",
+      "nextstrain_clade": "26D",
+      "pango_lineage_unaliased": "B.1.1.529.2.86.1.1.16.1.7.9.1.1.1.1.5.4.1.1.1",
+      "pango_parent": "TS.1",
+      "pango_children": [],
+      "designation_date": "2026-12-18",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -30977,7 +31005,9 @@
         "RE.2.2",
         "RE.2.3",
         "RE.2.4",
-        "RE.2.5"
+        "RE.2.5",
+        "RE.2.6",
+        "RE.2.7"
       ],
       "designation_date": "2025-12-02",
       "who": null,
@@ -31272,8 +31302,36 @@
       "nextstrain_clade": "25I",
       "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.2.7",
       "pango_parent": "RE.2.2",
-      "pango_children": [],
+      "pango_children": [
+        "TP.1"
+      ],
       "designation_date": "2026-01-20",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TP.1",
+      "nextstrain_clade": "25I",
+      "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.2.7.1",
+      "pango_parent": "RE.2.2.7",
+      "pango_children": [
+        "TP.1.1"
+      ],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TP.1.1",
+      "nextstrain_clade": "25I",
+      "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.2.7.1.1",
+      "pango_parent": "TP.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -31400,8 +31458,59 @@
       "nextstrain_clade": "25I",
       "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.5",
       "pango_parent": "RE.2",
-      "pango_children": [],
+      "pango_children": [
+        "RE.2.5.1",
+        "RE.2.5.2"
+      ],
       "designation_date": "2026-03-18",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RE.2.5.1",
+      "nextstrain_clade": "25I",
+      "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.5.1",
+      "pango_parent": "RE.2.5",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RE.2.5.2",
+      "nextstrain_clade": "25I",
+      "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.5.2",
+      "pango_parent": "RE.2.5",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RE.2.6",
+      "nextstrain_clade": "25I",
+      "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.6",
+      "pango_parent": "RE.2",
+      "pango_children": [],
+      "designation_date": "2026-12-18",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RE.2.7",
+      "nextstrain_clade": "25I",
+      "pango_lineage_unaliased": "B.1.1.529.3.2.2.2.7",
+      "pango_parent": "RE.2",
+      "pango_children": [],
+      "designation_date": "2026-12-18",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -68473,8 +68582,22 @@
       "nextstrain_clade": "26C",
       "pango_lineage_unaliased": "XDV.1.5.1.1.8.1.16.1.1.2.2",
       "pango_parent": "SV.2",
-      "pango_children": [],
+      "pango_children": [
+        "SV.2.2.1"
+      ],
       "designation_date": "2026-08-03",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "SV.2.2.1",
+      "nextstrain_clade": "26C",
+      "pango_lineage_unaliased": "XDV.1.5.1.1.8.1.16.1.1.2.2.1",
+      "pango_parent": "SV.2.2",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -68635,8 +68758,22 @@
       "nextstrain_clade": "26C",
       "pango_lineage_unaliased": "XDV.1.5.1.1.8.1.16.1.1.5",
       "pango_parent": "PQ.16.1.1",
-      "pango_children": [],
+      "pango_children": [
+        "SV.5.1"
+      ],
       "designation_date": "2026-08-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "SV.5.1",
+      "nextstrain_clade": "26C",
+      "pango_lineage_unaliased": "XDV.1.5.1.1.8.1.16.1.1.5.1",
+      "pango_parent": "SV.5",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -68834,7 +68971,8 @@
       "pango_children": [
         "RK.1.2.1",
         "RK.1.2.2",
-        "RK.1.2.3"
+        "RK.1.2.3",
+        "RK.1.2.4"
       ],
       "designation_date": "2026-05-04",
       "who": null,
@@ -68873,6 +69011,32 @@
       "pango_parent": "RK.1.2",
       "pango_children": [],
       "designation_date": "2026-08-25",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RK.1.2.4",
+      "nextstrain_clade": "26E",
+      "pango_lineage_unaliased": "XDV.1.5.1.1.8.1.17.7.2.1.2.4",
+      "pango_parent": "RK.1.2",
+      "pango_children": [
+        "TQ.1"
+      ],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TQ.1",
+      "nextstrain_clade": "26E",
+      "pango_lineage_unaliased": "XDV.1.5.1.1.8.1.17.7.2.1.2.4.1",
+      "pango_parent": "RK.1.2.4",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -72511,7 +72675,8 @@
       "pango_lineage_unaliased": "XFC.1.2",
       "pango_parent": "XFC.1",
       "pango_children": [
-        "XFC.1.2.1"
+        "XFC.1.2.1",
+        "XFC.1.2.2"
       ],
       "designation_date": "2025-05-29",
       "who": null,
@@ -72526,6 +72691,32 @@
       "pango_parent": "XFC.1.2",
       "pango_children": [],
       "designation_date": "2025-12-01",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "XFC.1.2.2",
+      "nextstrain_clade": "25G",
+      "pango_lineage_unaliased": "XFC.1.2.2",
+      "pango_parent": "XFC.1.2",
+      "pango_children": [
+        "TU.1"
+      ],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TU.1",
+      "nextstrain_clade": "25G",
+      "pango_lineage_unaliased": "XFC.1.2.2.1",
+      "pango_parent": "XFC.1.2.2",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -75946,7 +76137,8 @@
       "pango_lineage_unaliased": "XFG.6.2.2.1.1",
       "pango_parent": "SB.1",
       "pango_children": [
-        "SB.1.1.1"
+        "SB.1.1.1",
+        "SB.1.1.2"
       ],
       "designation_date": "2026-03-15",
       "who": null,
@@ -75959,8 +76151,34 @@
       "nextstrain_clade": "25C",
       "pango_lineage_unaliased": "XFG.6.2.2.1.1.1",
       "pango_parent": "SB.1.1",
-      "pango_children": [],
+      "pango_children": [
+        "TR.1"
+      ],
       "designation_date": "2026-08-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TR.1",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.6.2.2.1.1.1.1",
+      "pango_parent": "SB.1.1.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "SB.1.1.2",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.6.2.2.1.1.2",
+      "pango_parent": "SB.1.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -76079,8 +76297,62 @@
       "nextstrain_clade": "25C",
       "pango_lineage_unaliased": "XFG.6.3.3.2.1",
       "pango_parent": "SW.2",
-      "pango_children": [],
+      "pango_children": [
+        "SW.2.1.1",
+        "SW.2.1.2",
+        "SW.2.1.3"
+      ],
       "designation_date": "2026-07-09",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "SW.2.1.1",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.6.3.3.2.1.1",
+      "pango_parent": "SW.2.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "SW.2.1.2",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.6.3.3.2.1.2",
+      "pango_parent": "SW.2.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "SW.2.1.3",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.6.3.3.2.1.3",
+      "pango_parent": "SW.2.1",
+      "pango_children": [
+        "TT.1"
+      ],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TT.1",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.6.3.3.2.1.3.1",
+      "pango_parent": "SW.2.1.3",
+      "pango_children": [],
+      "designation_date": "2026-12-21",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -77125,8 +77397,113 @@
       "nextstrain_clade": "25C",
       "pango_lineage_unaliased": "XFG.14.8.1.1",
       "pango_parent": "XFG.14.8.1",
-      "pango_children": [],
+      "pango_children": [
+        "TA.1.1",
+        "TA.1.2",
+        "TA.1.3",
+        "TA.1.4",
+        "TA.1.5",
+        "TA.1.6",
+        "TA.1.7",
+        "TA.1.8"
+      ],
       "designation_date": "2026-06-23",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.1",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.1",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.2",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.2",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.3",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.3",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.4",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.4",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.5",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.5",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.6",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.6",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.7",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.7",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "TA.1.8",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.14.8.1.1.8",
+      "pango_parent": "TA.1",
+      "pango_children": [],
+      "designation_date": "2026-12-22",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -77511,7 +77888,8 @@
         "RV.1.2",
         "RV.1.3",
         "RV.1.4",
-        "RV.1.5"
+        "RV.1.5",
+        "RV.1.6"
       ],
       "designation_date": "2026-01-21",
       "who": null,
@@ -77588,6 +77966,18 @@
       "pango_parent": "RV.1",
       "pango_children": [],
       "designation_date": "2026-08-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RV.1.6",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XFG.23.1.3.1.6",
+      "pango_parent": "RV.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -78175,7 +78565,10 @@
       "pango_children": [
         "RW.1.1.1",
         "RW.1.1.2",
-        "RW.1.1.3"
+        "RW.1.1.3",
+        "RW.1.1.4",
+        "RW.1.1.5",
+        "RW.1.1.6"
       ],
       "designation_date": "2026-03-14",
       "who": null,
@@ -78214,6 +78607,42 @@
       "pango_parent": "RW.1.1",
       "pango_children": [],
       "designation_date": "2026-06-16",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RW.1.1.4",
+      "nextstrain_clade": "25H",
+      "pango_lineage_unaliased": "XFJ.3.1.2.1.1.4",
+      "pango_parent": "RW.1.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RW.1.1.5",
+      "nextstrain_clade": "25H",
+      "pango_lineage_unaliased": "XFJ.3.1.2.1.1.5",
+      "pango_parent": "RW.1.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "RW.1.1.6",
+      "nextstrain_clade": "25H",
+      "pango_lineage_unaliased": "XFJ.3.1.2.1.1.6",
+      "pango_parent": "RW.1.1",
+      "pango_children": [],
+      "designation_date": "2026-12-17",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,
@@ -79375,6 +79804,66 @@
       "pango_parent": null,
       "pango_children": [],
       "designation_date": "2026-08-22",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "XHF",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XHF",
+      "pango_parent": null,
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "XHG",
+      "nextstrain_clade": "26A",
+      "pango_lineage_unaliased": "XHG",
+      "pango_parent": null,
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "XHH",
+      "nextstrain_clade": "25C",
+      "pango_lineage_unaliased": "XHH",
+      "pango_parent": null,
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "XHJ",
+      "nextstrain_clade": "26F",
+      "pango_lineage_unaliased": "XHJ",
+      "pango_parent": null,
+      "pango_children": [],
+      "designation_date": "2026-12-17",
+      "who": null,
+      "nextstrain_children": null,
+      "nextstrain_parent": null,
+      "has_data": true
+    },
+    {
+      "pango_lineage": "XHK",
+      "nextstrain_clade": "26C",
+      "pango_lineage_unaliased": "XHK",
+      "pango_parent": null,
+      "pango_children": [],
+      "designation_date": "2026-12-18",
       "who": null,
       "nextstrain_children": null,
       "nextstrain_parent": null,

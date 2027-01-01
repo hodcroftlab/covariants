@@ -76,6 +76,23 @@
         {
           "aa_mutations": [
             {
+              "gene": "S",
+              "ref": "H",
+              "pos": 445,
+              "alt": "R"
+            }
+          ],
+          "nuc_mutations": [
+            {
+              "ref": "A",
+              "pos": 22896,
+              "alt": "G"
+            }
+          ]
+        },
+        {
+          "aa_mutations": [
+            {
               "gene": "ORF7a",
               "ref": "S",
               "pos": 44,

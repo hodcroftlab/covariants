@@ -8,6 +8,23 @@
         {
           "aa_mutations": [
             {
+              "gene": "ORF1b",
+              "ref": "T",
+              "pos": 1540,
+              "alt": "I"
+            }
+          ],
+          "nuc_mutations": [
+            {
+              "ref": "C",
+              "pos": 18086,
+              "alt": "T"
+            }
+          ]
+        },
+        {
+          "aa_mutations": [
+            {
               "gene": "S",
               "ref": "Q",
               "pos": 677,
@@ -19,6 +36,23 @@
               "ref": "G",
               "pos": 23593,
               "alt": "C"
+            }
+          ]
+        },
+        {
+          "aa_mutations": [
+            {
+              "gene": "S",
+              "ref": "S",
+              "pos": 704,
+              "alt": "L"
+            }
+          ],
+          "nuc_mutations": [
+            {
+              "ref": "C",
+              "pos": 23673,
+              "alt": "T"
             }
           ]
         }
@@ -433,6 +467,23 @@
             {
               "ref": "C",
               "pos": 17410,
+              "alt": "T"
+            }
+          ]
+        },
+        {
+          "aa_mutations": [
+            {
+              "gene": "ORF1b",
+              "ref": "T",
+              "pos": 1540,
+              "alt": "I"
+            }
+          ],
+          "nuc_mutations": [
+            {
+              "ref": "C",
+              "pos": 18086,
               "alt": "T"
             }
           ]
@@ -1690,6 +1741,23 @@
               "ref": "C",
               "pos": 23604,
               "alt": "G"
+            }
+          ]
+        },
+        {
+          "aa_mutations": [
+            {
+              "gene": "S",
+              "ref": "S",
+              "pos": 704,
+              "alt": "L"
+            }
+          ],
+          "nuc_mutations": [
+            {
+              "ref": "C",
+              "pos": 23673,
+              "alt": "T"
             }
           ]
         },
